@@ -15,6 +15,7 @@ We matched each state's average tuition to its median household income in the ca
 #| label: prepare-data
 #| include: false
 
+# Style guide: https://style.tidyverse.org/
 library(readxl)
 library(dplyr)
 library(tidyr)
