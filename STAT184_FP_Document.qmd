@@ -76,7 +76,66 @@ stopifnot(
   !anyDuplicated(tuition_income[c("state", "year")]),
   !anyNA(tuition_income)
 )
+
+# Match each state to its region.
+state_regions <- tibble(
+  state = state.name,
+  region = recode(as.character(state.region), "North Central" = "Midwest")
+)
+
+# Express tuition as a percentage of the same state's median income.
+tuition_income <- tuition_income %>%
+  left_join(state_regions, by = "state") %>%
+  mutate(tuition_pct_income = 100 * avg_tuition / median_household_income)
 ```
+
+## Regional Tuition Burden
+
+We divided each state's average tuition by its median household income for the same year and multiplied by 100. For example, a value of 15% means that the state's average tuition was equivalent to 15% of its median household income. This measure compares tuition with typical income at the state level. Individual households' costs can vary with financial aid and other expenses.
+
+```{r}
+#| label: fig-regional-burden
+#| fig-cap: "Mean tuition-to-income percentage by region and year, 2004–2015."
+#| fig-alt: "Line plot showing the annual mean tuition-to-income percentage for four U.S. regions."
+#| echo: false
+
+regional_trends <- tuition_income %>%
+  group_by(year, region) %>%
+  summarise(mean_pct = mean(tuition_pct_income), .groups = "drop")
+
+ggplot(regional_trends, aes(x = year, y = mean_pct, color = region)) +
+  geom_line() +
+  geom_point() +
+  scale_y_continuous(labels = scales::label_number(suffix = "%")) +
+  labs(
+    x = "Academic year start",
+    y = "Mean tuition-to-income percentage",
+    color = "Region"
+  ) +
+  theme_minimal()
+```
+
+Each point in @fig-regional-burden is an average of the state percentages in that region and year, with each state weighted equally. A rising line indicates that tuition increased relative to median household income on average across states in that region. We see that in all years that we are observing the Northeast region has the highest tuition as a percent of median income. It is also seen that the West had a much lower tuition-to-income percent. As for the South and Midwest, they have begun switching positions in more recent years.
+
+```{r}
+#| label: fig-regional-boxplot
+#| fig-cap: "Distribution of state-year tuition-to-income percentages by region, 2004–2015."
+#| fig-alt: "Four boxplots comparing the median and spread of tuition-to-income percentages across U.S. regions."
+#| echo: false
+
+regional_medians <- tuition_income %>%
+  group_by(region) %>%
+  summarise(median_pct = median(tuition_pct_income), .groups = "drop") %>%
+  arrange(desc(median_pct))
+
+ggplot(tuition_income, aes(x = region, y = tuition_pct_income, fill = region)) +
+  geom_boxplot(show.legend = FALSE) +
+  scale_y_continuous(labels = scales::label_number(suffix = "%")) +
+  labs(x = "Region", y = "Tuition as a percentage of median household income") +
+  theme_minimal()
+```
+
+In @fig-regional-boxplot, the `r regional_medians$region[1]` had the highest median tuition-to-income percentage at `r sprintf("%.1f%%", regional_medians$median_pct[1])`. The boxplots pool state-year observations from 2004 through 2015, so the spread reflects differences across states and years.
 
 ## Linear Regression
 
@@ -126,8 +185,6 @@ knitr::kable(
 
 @tbl-tuition-income-model reports the difference in fitted tuition for state-year observations with median household incomes \$10,000 apart. R² gives the percentage of observed tuition variation explained by the fitted line.
 
-@fig-tuition-income-model shows the fitted line and how much tuition varies among observations with similar household incomes. The same states appear in multiple years, so the fitted relationship reflects both differences across states and changes over time. Inflation may contribute to the observed association.
-
 ```{r}
 #| label: fig-tuition-income-model
 #| fig-cap: "Average tuition and median household income by academic year. The black line shows the regression fitted across all years."
@@ -161,12 +218,14 @@ ggplot(tuition_income, aes(x = median_household_income, y = avg_tuition)) +
   )
 ```
 
+@fig-tuition-income-model shows the fitted line and how much tuition varies among observations with similar household incomes. The same states appear in multiple years, so the fitted relationship reflects both differences across states and changes over time. Inflation may contribute to the observed association.
+
 ### Hypothesis Test for the Regression Slope
 
 We used a two-sided t-test at the 5% significance level to assess the linear association between median household income and average tuition.
 
-- **Null hypothesis (**$H_0$) — The income slope is zero ($\beta_1 = 0$).
-- **Alternative hypothesis (**$H_A$) — The income slope differs from zero ($\beta_1 \ne 0$).
+- **Null hypothesis** ($H_0$)— The income slope is zero ($\beta_1 = 0$).
+- **Alternative hypothesis** ($H_A$) — The income slope differs from zero ($\beta_1 \ne 0$).
 
 ```{r}
 #| label: tbl-tuition-slope-test
@@ -207,4 +266,4 @@ slope_test_table <- data.frame(
 knitr::kable(slope_test_table, format = "pipe", align = c("l", "r"))
 ```
 
-Using the conventional t-test in @tbl-tuition-slope-test, we `r if (p_value < alpha) "reject" else "fail to reject"` the null hypothesis at the 5% significance level. The same states appear in multiple years, so observations within a state may be correlated. The conventional test assumes independent errors, so we treat this result as exploratory.
+Using the conventional t-test in @tbl-tuition-slope-test, we reject the null hypothesis at the 5% significance level. The same states appear in multiple years, so observations within a state may be correlated. The conventional test assumes independent errors, so we treat this result as exploratory.
