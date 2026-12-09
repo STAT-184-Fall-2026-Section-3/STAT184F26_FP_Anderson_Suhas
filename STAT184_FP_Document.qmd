@@ -1,0 +1,209 @@
+---
+title: "STAT184_FP_Document"
+author:
+  - "Anderson White"
+  - "Suhas Kothuru"
+format: html
+editor: visual
+---
+
+## Data Preparation
+
+We matched each state's average tuition to its median household income in the calendar year when the academic year began. Household income is measured in current dollars. For 2013, we used the Census estimate marked (38).
+
+```{r}
+#| label: prepare-data
+#| include: false
+
+library(readxl)
+library(dplyr)
+library(tidyr)
+library(ggplot2)
+
+# Reshape the tuition workbook to one row per state and academic year.
+tuition <- read_excel("us_avg_tuition.xlsx", sheet = "Table 5") %>%
+  rename(state = State) %>%
+  pivot_longer(
+    cols = -state,
+    names_to = "academic_year",
+    values_to = "avg_tuition"
+  ) %>%
+  mutate(
+    academic_year = trimws(academic_year),
+    year = as.integer(substr(academic_year, 1, 4))
+  )
+
+# Read the current-dollar section, including its two header rows.
+income_raw <- read_excel(
+  "h08.xlsx",
+  sheet = "h08",
+  range = "A8:CK61",
+  col_names = FALSE,
+  .name_repair = "minimal"
+)
+
+year_labels <- trimws(as.character(unlist(income_raw[1, ])))
+measure_labels <- trimws(as.character(unlist(income_raw[2, ])))
+
+# Keep median income for the tuition years and use the 2013 (38) estimate.
+income_columns <- which(
+  measure_labels == "Median income" &
+    substr(year_labels, 1, 4) %in% as.character(tuition$year) &
+    year_labels != "2013 (39)"
+)
+
+income <- income_raw[-c(1, 2), c(1, income_columns)]
+names(income) <- c("state", substr(year_labels[income_columns], 1, 4))
+
+income <- income %>%
+  mutate(across(-state, ~ as.numeric(gsub(",", "", .x)))) %>%
+  pivot_longer(
+    cols = -state,
+    names_to = "year",
+    values_to = "median_household_income"
+  ) %>%
+  mutate(year = as.integer(year))
+
+# Match each tuition observation to its state's income for the same year.
+tuition_income <- tuition %>%
+  inner_join(income, by = c("state", "year")) %>%
+  select(state, year, academic_year, median_household_income, avg_tuition) %>%
+  arrange(year, state)
+
+stopifnot(
+  nrow(tuition_income) == 600,
+  !anyDuplicated(tuition_income[c("state", "year")]),
+  !anyNA(tuition_income)
+)
+```
+
+## Linear Regression
+
+We fitted a simple linear regression to describe how average tuition varies with median household income across the matched state-year observations.
+
+```{r}
+#| label: tuition-income-model
+#| include: false
+
+tuition_income_model <- lm(
+  avg_tuition ~ median_household_income,
+  data = tuition_income
+)
+```
+
+```{r}
+#| label: tbl-tuition-income-model
+#| tbl-cap: "Linear regression of average tuition on median household income."
+#| echo: false
+
+model_coefficients <- coef(tuition_income_model)
+
+tuition_income_model_table <- data.frame(
+  Measure = c(
+    "Intercept",
+    "Fitted tuition change per $10,000 higher income",
+    "Variation explained (R²)",
+    "State-year observations"
+  ),
+  Value = c(
+    scales::dollar(unname(model_coefficients["(Intercept)"]), accuracy = 1),
+    scales::dollar(
+      10000 * unname(model_coefficients["median_household_income"]),
+      accuracy = 1
+    ),
+    scales::percent(summary(tuition_income_model)$r.squared, accuracy = 0.1),
+    format(nobs(tuition_income_model), big.mark = ",")
+  )
+)
+
+knitr::kable(
+  tuition_income_model_table,
+  format = "pipe",
+  align = c("l", "r")
+)
+```
+
+@tbl-tuition-income-model reports the difference in fitted tuition for state-year observations with median household incomes \$10,000 apart. R² gives the percentage of observed tuition variation explained by the fitted line.
+
+@fig-tuition-income-model shows the fitted line and how much tuition varies among observations with similar household incomes. The same states appear in multiple years, so the fitted relationship reflects both differences across states and changes over time. Inflation may contribute to the observed association.
+
+```{r}
+#| label: fig-tuition-income-model
+#| fig-cap: "Average tuition and median household income by academic year. The black line shows the regression fitted across all years."
+#| fig-alt: "Scatterplot of median household income and average tuition. Points are colored by academic year. A black line shows the overall linear fit."
+#| echo: false
+#| fig-width: 8
+#| fig-height: 5
+#| fig-align: center
+
+ggplot(tuition_income, aes(x = median_household_income, y = avg_tuition)) +
+  geom_point(aes(color = academic_year), size = 2, alpha = 0.7) +
+  geom_abline(
+    intercept = unname(model_coefficients["(Intercept)"]),
+    slope = unname(model_coefficients["median_household_income"]),
+    color = "black",
+    linewidth = 0.9
+  ) +
+  scale_color_viridis_d(option = "turbo", end = 0.9) +
+  scale_x_continuous(labels = scales::label_dollar()) +
+  scale_y_continuous(labels = scales::label_dollar()) +
+  labs(
+    x = "Median household income (current dollars)",
+    y = "Average tuition (dollars)",
+    color = "Academic year"
+  ) +
+  guides(color = guide_legend(nrow = 2, byrow = TRUE)) +
+  theme_minimal(base_size = 12) +
+  theme(
+    legend.position = "bottom",
+    panel.grid.minor = element_blank()
+  )
+```
+
+### Hypothesis Test for the Regression Slope
+
+We used a two-sided t-test at the 5% significance level to assess the linear association between median household income and average tuition.
+
+- **Null hypothesis (**$H_0$) — The income slope is zero ($\beta_1 = 0$).
+- **Alternative hypothesis (**$H_A$) — The income slope differs from zero ($\beta_1 \ne 0$).
+
+```{r}
+#| label: tbl-tuition-slope-test
+#| tbl-cap: "Two-sided t-test for the median household income slope."
+#| echo: false
+
+# Extract the slope test from the existing regression.
+slope_test <- summary(tuition_income_model)$coefficients[
+  "median_household_income", 
+]
+
+alpha <- 0.05
+test_df <- df.residual(tuition_income_model)
+p_value <- unname(slope_test["Pr(>|t|)"])
+
+# Find the positive cutoff for a two-sided test.
+critical_t <- qt(1 - alpha / 2, df = test_df)
+
+slope_test_table <- data.frame(
+  Measure = c(
+    "Estimated tuition change per $10,000 higher income",
+    "Standard error on the same scale",
+    "t statistic",
+    "Degrees of freedom",
+    "Positive critical t value",
+    "p-value"
+  ),
+  Value = c(
+    scales::dollar(10000 * slope_test["Estimate"], accuracy = 0.01),
+    scales::dollar(10000 * slope_test["Std. Error"], accuracy = 0.01),
+    sprintf("%.2f", slope_test["t value"]),
+    as.character(test_df),
+    sprintf("%.2f", critical_t),
+    format.pval(p_value, digits = 3, eps = 0.001)
+  )
+)
+
+knitr::kable(slope_test_table, format = "pipe", align = c("l", "r"))
+```
+
+Using the conventional t-test in @tbl-tuition-slope-test, we `r if (p_value < alpha) "reject" else "fail to reject"` the null hypothesis at the 5% significance level. The same states appear in multiple years, so observations within a state may be correlated. The conventional test assumes independent errors, so we treat this result as exploratory.
