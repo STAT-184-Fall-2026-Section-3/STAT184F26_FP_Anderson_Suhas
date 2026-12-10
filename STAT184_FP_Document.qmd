@@ -13,7 +13,7 @@ How does average college tuition vary with median household income across U.S. s
 
 ## Data Preparation
 
-We matched each state's average tuition to its median household income in the calendar year when the academic year began. Household income is measured in current dollars. For 2013, we used the Census estimate marked (38). We obtained average tuition from Table 5 of the tuition workbook and median household income from the U.S. Census Bureau's historical income table H-8.
+We obtained average public college tuition from Table 5 of the OnlineMBAPage.com tuition workbook and median household income from the U.S. Census Bureau’s historical income table H-8. We kept the median income estimates in current dollars and excluded the standard-error columns. We matched each academic year to the calendar year in which it began, so tuition for 2004–05 was matched to income for 2004. The join produced 600 observations across all 50 states and 12 academic years. The Census table provides two estimates for 2013 following a change to the income questions. We used the estimate marked (38).
 
 ```{r}
 #| label: prepare-data
@@ -119,7 +119,7 @@ ggplot(regional_trends, aes(x = year, y = mean_pct, color = region)) +
   theme_minimal()
 ```
 
-Each point in @fig-regional-burden is an average of the state percentages in that region and year, with each state weighted equally. A rising line indicates that tuition increased relative to median household income on average across states in that region. We see that in all years that we are observing the Northeast region has the highest tuition as a percent of median income. It is also seen that the West had a much lower tuition-to-income percent. As for the South and Midwest, they have begun switching positions in more recent years.
+Each point in @fig-regional-burden is the average of the state tuition-to-income percentages for that region and year, with each state weighted equally. From 2004 to 2015, average public tuition rose relative to median household income in three of the four regions. The Northeast had the highest percentage throughout the period, raising from 17.9% to 19.1%. The South had the largest increase, from 14.2% to 17.9%, a gain of 3.7 percent. The West remained the lowest even as its percentage rose from 10.7% to 13.5%. The Midwest was near 16.3% in both 2004 and 2015.
 
 ```{r}
 #| label: fig-regional-boxplot
@@ -223,7 +223,7 @@ ggplot(
   theme_minimal()
 ```
 
-In @fig-tuition-income-by-year, each point represents one state, and each panel shows one academic year, labeled by its starting year. The panels share the same axis scales, so we can compare the relationship between income and tuition across states within each year and see how the pattern changes over time.
+In @fig-tuition-income-by-year, each point represents one state, and each line shows the fitted relationship for that year. The panels share the same axis scales. Compared with 2004, the points in 2015 generally sit higher and farther to the right, reflecting higher tuition and household income in dollar terms. Within each year, states with similar median household incomes can still have substantially different average tuition.
 
 ### Hypothesis Tests for Individual Years
 
@@ -266,4 +266,4 @@ yearly_slope_tests %>%
 
 After adjusting for the four tests, @tbl-yearly-slope-tests shows evidence of a positive linear association between state median household income and average tuition in 2009, 2013, and 2015. In 2004, the estimated slope was also positive, but the adjusted p-value of 0.0536 was above the 5% cutoff, so we failed to reject the null hypothesis for that year.
 
-Across the four years, states with median household incomes $10,000 higher had fitted average tuition values that were $951 to $1,248 higher. The largest estimated difference was in 2013, and the smallest was in 2015. These estimates describe differences across states within each year.
+Across the four years, states with median household incomes \$10,000 higher had fitted average tuition values that were \$951 to \$1,248 higher. The largest estimated difference was in 2013, and the smallest was in 2015. These estimates describe differences across states within each year.
