@@ -119,7 +119,7 @@ ggplot(regional_trends, aes(x = year, y = mean_pct, color = region)) +
   theme_minimal()
 ```
 
-Each point in @fig-regional-burden is the average of the state tuition-to-income percentages for that region and year, with each state weighted equally. From 2004 to 2015, average public tuition rose relative to median household income in three of the four regions. The Northeast had the highest percentage throughout the period, raising from 17.9% to 19.1%. The South had the largest increase, from 14.2% to 17.9%, a gain of 3.7 percent. The West remained the lowest even as its percentage rose from 10.7% to 13.5%. The Midwest was near 16.3% in both 2004 and 2015.
+Each point in @fig-regional-burden is the average of the state tuition-to-income percentages for that region and year, with each state weighted equally. From 2004 to 2015, average public tuition rose relative to median household income in three of the four regions. The Northeast had the highest percentage throughout the period, rising from 17.9% to 19.1%. The South had the largest increase, from 14.2% to 17.9%, a gain of 3.7 percentage points. The West remained the lowest even as its percentage rose from 10.7% to 13.5%. The Midwest was near 16.3% in both 2004 and 2015.
 
 ```{r}
 #| label: fig-regional-boxplot
@@ -140,6 +140,63 @@ ggplot(tuition_income, aes(x = region, y = tuition_pct_income, fill = region)) +
 ```
 
 In @fig-regional-boxplot, the `r regional_medians$region[1]` had the highest median tuition-to-income percentage at `r sprintf("%.1f%%", regional_medians$median_pct[1])`. The boxplots pool state-year observations from 2004 through 2015, so the spread reflects differences across states and years.
+
+## Tuition and Household Income by State
+
+```{r}
+#| label: fig-state-maps
+#| fig-cap: "Average public college tuition and median household income by state, 2015."
+#| fig-alt: "Two side-by-side U.S. maps for 2015. The left map shows average public college tuition in blue, and the right map shows median household income in green. Darker shades indicate higher values, and dollar labels appear where space permits."
+#| layout-ncol: 2
+#| fig-width: 6
+#| fig-height: 4
+#| echo: false
+
+state_map_data <- tuition_income %>%
+  filter(year == 2015)
+
+# Center labels on the largest polygon for each state.
+state_label_center <- function(geometry) {
+  sf::st_centroid(geometry, of_largest_polygon = TRUE)
+}
+
+usmap::plot_usmap(
+  regions = "states",
+  include = state.name,
+  data = state_map_data,
+  values = "avg_tuition",
+  color = "white"
+) +
+  scale_fill_gradient(low = "#EFF6FF", high = "#468ACA", guide = "none") +
+  geom_sf_text(
+    aes(label = sprintf("$%.1fk", avg_tuition / 1000)),
+    fun.geometry = state_label_center,
+    color = "#101820",
+    size = 2.8,
+    check_overlap = TRUE
+  ) +
+  labs(title = "Average public college tuition")
+
+usmap::plot_usmap(
+  regions = "states",
+  include = state.name,
+  data = state_map_data,
+  values = "median_household_income",
+  color = "white"
+) +
+  scale_fill_gradient(low = "#F0FAEF", high = "#43996A", guide = "none") +
+  geom_sf_text(
+    aes(label = sprintf("$%.1fk", median_household_income / 1000)),
+    fun.geometry = state_label_center,
+    color = "#101820",
+    size = 2.8,
+    check_overlap = TRUE
+  ) +
+  labs(title = "Median household income")
+```
+
+The 2015 maps show that states with similar median household incomes can have very different public college tuition. Wyoming and Iowa both had median household incomes of about \$60,900, but average tuition was about \$4,900 in Wyoming and \$7,900 in Iowa. The maps also show how tuition can represent a very different share of income across states. In Alaska, average tuition of \$6,600 was about 9% of the state’s median household income of \$75,100. In South Carolina, average tuition of \$11,800 was about 25% of its median household income of \$46,400. These examples show why comparing tuition with income adds context to the tuition map: a state’s tuition can be relatively high even when its median household income is relatively low.
+
 
 ## Linear Regression
 
