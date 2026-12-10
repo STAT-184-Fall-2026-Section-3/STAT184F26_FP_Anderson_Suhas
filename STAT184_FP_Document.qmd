@@ -324,3 +324,11 @@ yearly_slope_tests %>%
 After adjusting for the four tests, @tbl-yearly-slope-tests shows evidence of a positive linear association between state median household income and average tuition in 2009, 2013, and 2015. In 2004, the estimated slope was also positive, but the adjusted p-value of 0.0536 was above the 5% cutoff, so we failed to reject the null hypothesis for that year.
 
 Across the four years, states with median household incomes \$10,000 higher had fitted average tuition values that were \$951 to \$1,248 higher. The largest estimated difference was in 2013, and the smallest was in 2015. These estimates describe differences across states within each year.
+
+## Conclusion
+
+States with higher median household incomes tended to have higher average public college tuition in all four years we examined. A \$10,000 difference in median household income corresponded to \$951 to \$1,248 higher fitted tuition, depending on the year. After adjusting for the four tests, we found statistical evidence of a positive association in 2009, 2013, and 2015. The evidence for 2004 fell short of the 5% significance cutoff.
+
+From 2004 to 2015, average tuition rose relative to median household income in the Northeast, South, and West and stayed roughly steady in the Midwest. The Northeast had the highest average tuition-to-income percentage throughout the period, while the South saw the largest increase at 3.7 percentage points.
+
+The 2015 maps show why the overall relationship only tells part of the story. Wyoming and Iowa had nearly identical median household incomes, yet average tuition was about \$3,000 higher in Iowa. Comparing tuition with income adds another dimension: average tuition was equivalent to about 9% of median household income in Alaska and 25% in South Carolina. These state-level comparisons describe tuition relative to typical income. What individual households pay can vary with financial aid and other college expenses.
