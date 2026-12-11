@@ -46,10 +46,22 @@ income <- income_wide %>%
   # Convert year from character to integer so the join with tuition works
   mutate(year = as.integer(year))
 
-# Build a quick lookup table for Census regions using base R's state vectors
-state_regions <- tibble(
-  state = state.name,
-  region = as.character(state.region)
+# Import the CSV extracted from the Census Survey Explorer geography page.
+state_regions <- readr::read_csv(
+  "state_regions.csv",
+  col_types = readr::cols(
+    state = readr::col_character(),
+    region = readr::col_character()
+  )
+)
+
+stopifnot(
+  identical(names(state_regions), c("state", "region")),
+  nrow(state_regions) == 50,
+  !anyDuplicated(state_regions$state),
+  !anyNA(state_regions),
+  setequal(state_regions$state, state.name),
+  setequal(state_regions$region, c("Northeast", "Midwest", "South", "West"))
 )
 
 # Inner join keeps only the overlapping 2004-2015 years (600 rows total)
@@ -72,3 +84,9 @@ tuition_income <- tuition %>%
     tuition_pct_income
   ) %>%
   arrange(year, state)
+
+stopifnot(
+  nrow(tuition_income) == 600,
+  !anyDuplicated(tuition_income[c("state", "year")]),
+  !anyNA(tuition_income$region)
+)
