@@ -3,17 +3,44 @@ title: "College Tuition and Household Income Across U.S. States"
 author:
   - "Anderson White"
   - "Suhas Kothuru"
-format: html
-editor: visual
+format:
+  pdf:
+    geometry:
+      - margin=1in
+    fig-pos: "H"
+bibliography: references.bib
+csl: apa7.csl
 ---
 
 ## Introduction
 
-How does average college tuition vary with median household income across U.S. states? We matched state-level tuition and income data for academic years beginning from 2004 through 2015. We compared tuition relative to income across four U.S. regions and examined the relationship between tuition and income within four selected years.
+How does average college tuition vary with median household income across U.S. states? We believe that this comparison matters because tuition prices alone do not show how affordable college actually is. In addition, we aim to observe how tuition as a percentage of median household income differs across the four U.S. regions from 2004 to 2015.
+
+To determine this relation, we found tuition and median income data from years 2004 through 2015 from each state [@onlinembapage2018; @census2026h08]. We compared average public college tuition to income across four U.S. regions and every U.S. state, examining the relationship between tuition and income specifically within four years using R [@rcore2026].
+
+## Data Origin, FAIR/CARE Principles, and Attributes
+
+### Data Origin
+
+Our main dataset (`us_avg_tuition.xlsx`, Table 5) was originally created by College Board and was published on OnlineMBAPage.com to track average in-state tuition for one year of study at public four-year universities in all 50 U.S. states from the 2004-2005 to 2015-2016 academic years [@onlinembapage2018]. We accessed this data through the TidyTuesday GitHub archive (`rfordatascience/tidytuesday`, 2018 Week 1) of the OnlineMBAPage.com table. After reshaping, each case in the data set represents one U.S. state in one academic year.
+
+The supplemental dataset (`h08.xlsx`, Table H-8) was collected and published by the U.S. Census Bureau from the Current Population Survey Annual Social and Economic Supplements (CPS ASEC). It was created to track historical median household income from 1984 to 2025 in every U.S. state [@census2026h08]. We downloaded this data from the U.S. Census Bureau's historical income tables and extracted the current-dollar median income columns for 2004-2015.
+
+We imported a state-to-region lookup from a CSV we compiled from the U.S. Census Bureau’s Census Survey Explorer. The file contains one row per state and supplies the region used in our regional comparisons. [@censusSurveyExplorerGeo]
+
+### FAIR and CARE Principles
+
+Both datasets align with the FAIR principles. They are findable and accessible through public web portals and well known archives of data and are not blocked by paywalls or logins. They are interoperable because both use U.S. state names and years, allowing for a clean inner join across all 50 states and 600 state-year observations. Lastly, while both datasets are publicly accessible, their terms differ. While the Census Bureau workbook is U.S. government data with documented definitions and footnotes, the OnlineMBAPage.com/TidyTuesday tuition data is publicly accessible through the TidyTuesday archive. TidyTuesday permits broad reuse.
+
+Both datasets have aggregate state-level statistics instead of individual identifying records, which protects individual privacy. Using them responsibly involves identifying limitations, such as how state medians fail to show income inequality and financial aid. The findings are interpreted fairly. This follows the CARE principles.
+
+### Attributes Focused On
+
+From the datasets, we focus on `state`, `academic_year` (`2004-05` to `2015-16`), `year` (4-digit calendar start year, `2004`–`2015`), `avg_tuition` (average in-state public four-year tuition and fees in USD), and `median_household_income` (state median household income in current USD). In addition, we created two attributes from this data to allow for comparisons between regions. These two attributes were `region`, which mapped each state to `Northeast`, `Midwest`, `South`, or `West` using the `state_regions.csv` from the Census Survey Explorer, and `tuition_pct_income`, which was calculated as `100 * avg_tuition / median_household_income`, measuring tuition as a percentage of median household income.
 
 ## Data Preparation
 
-We obtained average public college tuition from Table 5 of the OnlineMBAPage.com tuition workbook and median household income from the U.S. Census Bureau’s historical income table H-8. We kept the median income estimates in current dollars and excluded the standard-error columns. We matched each academic year to the calendar year in which it began, so tuition for 2004–05 was matched to income for 2004. The join produced 600 observations across all 50 states and 12 academic years. The Census table provides two estimates for 2013 following a change to the income questions. We used the estimate marked (38).
+We got average public college tuition from Table 5 of the OnlineMBAPage.com tuition workbook and median household income from the U.S. Census Bureau’s historical income table H-8. We kept the median income estimates in current dollars and did not include the standard-error columns. We then matched academic years to the calendar year that they began in, so tuition for 2004-2005 was matched to 2004 income. The joining of these sets resulted in 600 observations across 50 states and 12 years. The Census table gave two estimates for 2013 due to a change in how income was calculated. We used the 2013 estimate marked (38) due to its alignment with more of the years that were used for analysis, as that column uses the income questions consistent with 2004–2012.
 
 ```{r}
 #| label: prepare-data
@@ -81,45 +108,119 @@ stopifnot(
   !anyNA(tuition_income)
 )
 
-# Match each state to its region.
-state_regions <- tibble(
-  state = state.name,
-  region = recode(as.character(state.region), "North Central" = "Midwest")
+# Import the CSV extracted from the Census Survey Explorer geography page.
+state_regions <- readr::read_csv(
+  "state_regions.csv",
+  col_types = readr::cols(
+    state = readr::col_character(),
+    region = readr::col_character()
+  )
+)
+
+stopifnot(
+  identical(names(state_regions), c("state", "region")),
+  nrow(state_regions) == 50,
+  !anyDuplicated(state_regions$state),
+  !anyNA(state_regions),
+  setequal(state_regions$state, state.name),
+  setequal(state_regions$region, c("Northeast", "Midwest", "South", "West"))
 )
 
 # Express tuition as a percentage of the same state's median income.
 tuition_income <- tuition_income %>%
   left_join(state_regions, by = "state") %>%
   mutate(tuition_pct_income = 100 * avg_tuition / median_household_income)
+
+stopifnot(
+  nrow(tuition_income) == 600,
+  !anyDuplicated(tuition_income[c("state", "year")]),
+  !anyNA(tuition_income$region)
+)
 ```
 
 ## Regional Tuition Burden
 
-We divided each state's average tuition by its median household income for the same year and multiplied by 100. For example, a value of 15% means that the state's average tuition was equivalent to 15% of its median household income. This measure compares tuition with typical income at the state level. Individual households' costs can vary with financial aid and other expenses.
+We took each state's average tuition and divided it by its median household income and multiplied it by 100. A value of 15% means that the state's average tuition was equal to 15% of its median household income. This compared tuition with income at the state level. Individual households' costs can vary greatly with financial aid and various expenses.
 
 ```{r}
 #| label: fig-regional-burden
-#| fig-cap: "Mean tuition-to-income percentage by region and year, 2004–2015."
-#| fig-alt: "Line plot showing the annual mean tuition-to-income percentage for four U.S. regions."
+#| fig-cap: "Mean tuition-to-income percentage by region and year, 2004–2015. Dashed line marks the overall 2004–2015 mean."
+#| fig-alt: "Line plot with distinct colors, linetypes, and point shapes showing the annual mean tuition-to-income percentage for four U.S. regions from 2004 to 2015, along with a horizontal dashed reference line at the overall mean."
 #| echo: false
 
 regional_trends <- tuition_income %>%
   group_by(year, region) %>%
   summarise(mean_pct = mean(tuition_pct_income), .groups = "drop")
 
-ggplot(regional_trends, aes(x = year, y = mean_pct, color = region)) +
-  geom_line() +
-  geom_point() +
+overall_mean_pct <- mean(tuition_income$tuition_pct_income)
+
+ggplot(
+  regional_trends,
+  aes(
+    x = year,
+    y = mean_pct,
+    color = region,
+    linetype = region,
+    shape = region
+  )
+) +
+  geom_hline(
+    yintercept = overall_mean_pct,
+    linetype = "dashed",
+    color = "gray45"
+  ) +
+  geom_line(linewidth = 0.8) +
+  geom_point(size = 2.2) +
   scale_y_continuous(labels = scales::label_number(suffix = "%")) +
   labs(
     x = "Academic year start",
-    y = "Mean tuition-to-income percentage",
-    color = "Region"
+    y = "Mean tuition-to-income percentage (%)",
+    color = "Region",
+    linetype = "Region",
+    shape = "Region"
   ) +
   theme_minimal()
 ```
 
-Each point in @fig-regional-burden is the average of the state tuition-to-income percentages for that region and year, with each state weighted equally. From 2004 to 2015, average public tuition rose relative to median household income in three of the four regions. The Northeast had the highest percentage throughout the period, rising from 17.9% to 19.1%. The South had the largest increase, from 14.2% to 17.9%, a gain of 3.7 percentage points. The West remained the lowest even as its percentage rose from 10.7% to 13.5%. The Midwest was near 16.3% in both 2004 and 2015.
+Each point in @fig-regional-burden is the average of the state tuition-to-income percentages for that region and year, with each state in the region being given equal weight. From 2004 to 2015, average public tuition rose relative to median household income in three of the four regions. The Northeast had the highest percentage through the entire period, rising from 17.9% to 19.1%. The South had the largest increase, going from 14.2% to 17.9%, a gain of 3.7 percentage points. The West remained the lowest throughout even as its percentage rose from 10.7% to 13.5%. The Midwest was near 16.3% in both 2004 and 2015.
+
+```{r}
+#| label: tbl-regional-summary
+#| tbl-cap: "Regional comparison of mean public tuition and tuition-to-income burden in 2004 and 2015."
+#| tbl-alt: "Table comparing 2004 and 2015 mean public tuition in USD, tuition burden as a percentage of median income, and percentage-point change across the four U.S. regions."
+#| echo: false
+
+regional_summary_table <- tuition_income %>%
+  filter(year %in% c(2004, 2015)) %>%
+  group_by(region, year) %>%
+  summarise(
+    mean_tuition = mean(avg_tuition),
+    mean_pct = mean(tuition_pct_income),
+    .groups = "drop"
+  ) %>%
+  pivot_wider(
+    names_from = year,
+    values_from = c(mean_tuition, mean_pct)
+  ) %>%
+  mutate(change_pp = mean_pct_2015 - mean_pct_2004) %>%
+  arrange(desc(mean_pct_2015)) %>%
+  transmute(
+    Region = region,
+    `2004 Avg Tuition (USD)` = scales::dollar(mean_tuition_2004, accuracy = 1),
+    `2015 Avg Tuition (USD)` = scales::dollar(mean_tuition_2015, accuracy = 1),
+    `2004 Burden (%)` = sprintf("%.1f%%", mean_pct_2004),
+    `2015 Burden (%)` = sprintf("%.1f%%", mean_pct_2015),
+    `Change (pp)` = sprintf("%+.1f", change_pp)
+  )
+
+knitr::kable(
+  regional_summary_table,
+  format = "pipe",
+  align = c("l", "r", "r", "r", "r", "r")
+)
+```
+
+@tbl-regional-summary summarizes the regional shift between 2004 and 2015. The Northeast remained the most expensive region in both dollar tuition (\$12,049) and percentage (19.1%). In 2015, the South saw the greatest increase in tuition burden (+3.7 percentage points), decreasing its gap with the Northeast.
 
 ```{r}
 #| label: fig-regional-boxplot
@@ -135,17 +236,20 @@ regional_medians <- tuition_income %>%
 ggplot(tuition_income, aes(x = region, y = tuition_pct_income, fill = region)) +
   geom_boxplot(show.legend = FALSE) +
   scale_y_continuous(labels = scales::label_number(suffix = "%")) +
-  labs(x = "Region", y = "Tuition as a percentage of median household income") +
+  labs(x = "Region", y = "Tuition (% of median income)") +
   theme_minimal()
 ```
 
-In @fig-regional-boxplot, the `r regional_medians$region[1]` had the highest median tuition-to-income percentage at `r sprintf("%.1f%%", regional_medians$median_pct[1])`. The boxplots pool state-year observations from 2004 through 2015, so the spread reflects differences across states and years.
+In @fig-regional-boxplot, the `r regional_medians$region[1]` had the highest median tuition-to-income percentage at `r sprintf("%.1f%%", regional_medians$median_pct[1])`. The boxplots combine state-year observations from 2004 through 2015, so the spread shows differences through the states and years.
 
 ## Tuition and Household Income by State
 
 ```{r}
 #| label: fig-state-maps
 #| fig-cap: "Average public college tuition and median household income by state, 2015."
+#| fig-subcap:
+#|   - "Average public college tuition (USD)"
+#|   - "Median household income (USD)"
 #| fig-alt: "Two side-by-side U.S. maps for 2015. The left map shows average public college tuition in blue, and the right map shows median household income in green. Darker shades indicate higher values, and dollar labels appear where space permits."
 #| layout-ncol: 2
 #| fig-width: 6
@@ -172,10 +276,9 @@ usmap::plot_usmap(
     aes(label = sprintf("$%.1fk", avg_tuition / 1000)),
     fun.geometry = state_label_center,
     color = "#101820",
-    size = 2.8,
+    size = 3.1,
     check_overlap = TRUE
-  ) +
-  labs(title = "Average public college tuition")
+  )
 
 usmap::plot_usmap(
   regions = "states",
@@ -189,18 +292,16 @@ usmap::plot_usmap(
     aes(label = sprintf("$%.1fk", median_household_income / 1000)),
     fun.geometry = state_label_center,
     color = "#101820",
-    size = 2.8,
+    size = 3.1,
     check_overlap = TRUE
-  ) +
-  labs(title = "Median household income")
+  )
 ```
 
-The 2015 maps show that states with similar median household incomes can have very different public college tuition. Wyoming and Iowa both had median household incomes of about \$60,900, but average tuition was about \$4,900 in Wyoming and \$7,900 in Iowa. The maps also show how tuition can represent a very different share of income across states. In Alaska, average tuition of \$6,600 was about 9% of the state’s median household income of \$75,100. In South Carolina, average tuition of \$11,800 was about 25% of its median household income of \$46,400. These examples show why comparing tuition with income adds context to the tuition map: a state’s tuition can be relatively high even when its median household income is relatively low.
-
+In @fig-state-maps, the 2015 maps show that states with very similar median household incomes can still have very different public college tuition. Despite Wyoming and Iowa having similar median household incomes of around \$60,900, average tuition was \$4,900 in Wyoming and \$7,900 in Iowa. The maps also show that tuition can take up a very different share of income in different states. In Alaska, average tuition of \$6,600 was about 9% of the state’s median household income of \$75,100. In South Carolina, average tuition of \$11,800 was about 25% of its median household income of \$46,400. These examples show that comparing tuition with income adds context to the tuition map, since a states tuition can vary despite similar income.
 
 ## Linear Regression
 
-We fitted a simple linear regression to describe how average tuition varies with median household income across the matched state-year observations.
+We fitted a simple linear regression to observe how average tuition varies with median household income across the matched state-year observations.
 
 ```{r}
 #| label: tuition-income-model
@@ -215,6 +316,7 @@ tuition_income_model <- lm(
 ```{r}
 #| label: tbl-tuition-income-model
 #| tbl-cap: "Linear regression of average tuition on median household income."
+#| tbl-alt: "Summary table for the pooled linear regression of average tuition on median household income across 600 state-year observations, showing slope per $10,000, R-squared, and sample size."
 #| echo: false
 
 model_coefficients <- coef(tuition_income_model)
@@ -242,12 +344,12 @@ knitr::kable(
 )
 ```
 
-@tbl-tuition-income-model summarizes the fitted relationship across all 600 state-year observations. The slope gives the fitted difference in average tuition for observations with median household incomes \$10,000 apart. R² gives the percentage of observed tuition variation explained by the fitted line. Because this model combines all years, its slope reflects both differences across states and changes over time.
+@tbl-tuition-income-model summarizes the relationship across all 600 state-year observations. The slope gives the fitted difference in average tuition for observations with median household incomes \$10,000 apart. R² gives the percentage of observed tuition variation explained by the fitted line. Because this model combines all years, the same 50 states repeat across years and all dollar values are nominal, so this fit is strictly descriptive and shows both state differences and time and inflation trends.
 
 ```{r}
 #| label: fig-tuition-income-by-year
-#| fig-cap: "State median household income and average tuition with a fitted line for each selected year."
-#| fig-alt: "Four scatter plots with separate linear fit lines for 2004, 2009, 2013, and 2015. All panels use the same axis scales."
+#| fig-cap: "State median household income and average tuition by region with a fitted line for each selected year."
+#| fig-alt: "Four scatter plots for 2004, 2009, 2013, and 2015 using distinct colors and shapes for each U.S. region and a black linear fit line per year. All panels share the same axis scales."
 #| fig-width: 9
 #| fig-height: 6
 #| echo: false
@@ -257,38 +359,41 @@ selected_years <- tuition_income %>%
 
 ggplot(
   selected_years,
-  aes(x = median_household_income, y = avg_tuition, color = factor(year))
+  aes(x = median_household_income, y = avg_tuition)
 ) +
-  geom_point(alpha = 0.85, size = 2) +
-  geom_smooth(method = "lm", formula = y ~ x, se = FALSE) +
-  facet_wrap(~ year, ncol = 2) +
-  scale_color_manual(
-    values = c(
-      "2004" = "#0072B2",
-      "2009" = "#00876C",
-      "2013" = "#C45100",
-      "2015" = "#7A5195"
-    ),
-    guide = "none"
+  geom_point(aes(color = region, shape = region), alpha = 0.85, size = 2.2) +
+  geom_smooth(
+    method = "lm",
+    formula = y ~ x,
+    se = FALSE,
+    color = "black",
+    linewidth = 0.8
   ) +
+  facet_wrap(~ year, ncol = 2) +
   scale_x_continuous(labels = scales::label_dollar()) +
   scale_y_continuous(labels = scales::label_dollar()) +
   labs(
-    x = "Median household income",
-    y = "Average tuition"
+    x = "Median household income (USD)",
+    y = "Average tuition (USD)",
+    color = "Region",
+    shape = "Region"
   ) +
-  theme_minimal()
+  theme_minimal() +
+  theme(legend.position = "bottom")
 ```
 
-In @fig-tuition-income-by-year, each point represents one state, and each line shows the fitted relationship for that year. The panels share the same axis scales. Compared with 2004, the points in 2015 generally sit higher and farther to the right, reflecting higher tuition and household income in dollar terms. Within each year, states with similar median household incomes can still have substantially different average tuition.
+In @fig-tuition-income-by-year, each point represents one state, and each line shows the fitted relationship for that year. Each panel has the same axis scale. Points in 2015 are typically higher and further to the right than points in 2004, showing higher tuition and household income in dollars. Within years, states with similar household incomes can still have significantly different average tuition.
 
 ### Hypothesis Tests for Individual Years
 
 For each selected year, we tested whether average tuition was linearly associated with state median household income. The null hypothesis is that the income slope is zero ($H_0: \beta_1 = 0$). The two-sided alternative is that the slope differs from zero ($H_A: \beta_1 \ne 0$). We used a Bonferroni adjustment to control the overall significance level at 5% across the four tests.
 
+\newpage
+
 ```{r}
 #| label: tbl-yearly-slope-tests
 #| tbl-cap: "Estimated tuition difference per $10,000 higher median household income. Each test has 48 degrees of freedom. Decisions use Bonferroni-adjusted p-values at the 5% level."
+#| tbl-alt: "Table comparing the four selected years (2004, 2009, 2013, and 2015), fitted tuition differences per $10,000 higher state median household income, and Bonferroni-adjusted test decisions at the 5% cutoff."
 #| echo: false
 
 yearly_slope_tests <- selected_years %>%
@@ -315,20 +420,122 @@ yearly_slope_tests %>%
     `p-value` = sprintf("%.4f", p_value),
     `Adjusted p-value` = sprintf("%.4f", adjusted_p_value),
     Decision = ifelse(
-      adjusted_p_value <= 0.05, "Reject H₀", "Fail to reject H₀"
+      adjusted_p_value <= 0.05, "Reject H0", "Fail to reject H0"
     )
   ) %>%
   knitr::kable(format = "pipe", align = c("l", "r", "r", "r", "r", "l"))
 ```
 
-After adjusting for the four tests, @tbl-yearly-slope-tests shows evidence of a positive linear association between state median household income and average tuition in 2009, 2013, and 2015. In 2004, the estimated slope was also positive, but the adjusted p-value of 0.0536 was above the 5% cutoff, so we failed to reject the null hypothesis for that year.
+After adjusting for the four tests, @tbl-yearly-slope-tests shows evidence of a positive linear association between state median household income and average tuition in 2009, 2013, and 2015. The slope that was estimated was also positive in 2004, but the adjusted p-value of 0.0536 was slightly above the 5% cutoff, so we failed to reject the null hypothesis in that year.
 
-Across the four years, states with median household incomes \$10,000 higher had fitted average tuition values that were \$951 to \$1,248 higher. The largest estimated difference was in 2013, and the smallest was in 2015. These estimates describe differences across states within each year.
+Across these four years, states with median household incomes \$10,000 higher had average tuition values that were an estimated \$951 to \$1,248 higher. The largest estimated difference was in 2013, and the smallest was in 2015. These estimates describe differences across states in each year.
 
 ## Conclusion
 
-States with higher median household incomes tended to have higher average public college tuition in all four years we examined. A \$10,000 difference in median household income corresponded to \$951 to \$1,248 higher fitted tuition, depending on the year. After adjusting for the four tests, we found statistical evidence of a positive association in 2009, 2013, and 2015. The evidence for 2004 fell short of the 5% significance cutoff.
+All 12 yearly slopes were positive, as states with higher median household incomes tended to have higher average public college tuition. A \$10,000 higher state median household income corresponded to \$862–\$1,321 higher fitted tuition, depending on the year.
 
-From 2004 to 2015, average tuition rose relative to median household income in the Northeast, South, and West and stayed roughly steady in the Midwest. The Northeast had the highest average tuition-to-income percentage throughout the period, while the South saw the largest increase at 3.7 percentage points.
+In the four-year analysis, 2009, 2013, and 2015 met the Bonferroni-adjusted 5% cutoff. In the 12-year analysis, 2006, 2010, 2012, and 2013 met that cutoff. The adjustment is stricter when it covers 12 tests rather than four due to how the Bonferroni adjustment works.
 
-The 2015 maps show why the overall relationship only tells part of the story. Wyoming and Iowa had nearly identical median household incomes, yet average tuition was about \$3,000 higher in Iowa. Comparing tuition with income adds another dimension: average tuition was equivalent to about 9% of median household income in Alaska and 25% in South Carolina. These state-level comparisons describe tuition relative to typical income. What individual households pay can vary with financial aid and other college expenses.
+From 2004 to 2015, average tuition rose relative to median household income in the Northeast, South, and West, while it stayed relatively steady in the Midwest. The Northeast saw the higher average percentage of tuition to income, while the South saw the largest increase with 3.7 percentage points.
+
+The 2015 maps show that the overall relationship only shows part of the story. Wyoming and Iowa had similar median household incomes but average tuition was about \$3,000 higher in Iowa than in Wyoming. Comparing tuition with income also shows large differences in tuition's percentage of income across different states.
+
+Published tuition rose relative to median household income in three of the four regions. With tuition rising faster than household income, families may be finding it harder to send children to college with an increasing burden being placed on them. State policymakers can use income-adjusted comparisons to make sure in-state colleges stay affordable instead of looking at tuition prices in isolation.
+
+However, this analysis does have limitations. It only looks at tuition for public four-year colleges and does not include private colleges, two-year colleges, and other various costs associated with going to college. In addition, it relies on median incomes, which may fail to show economic inequality within states. The tuition-to-income ratio does not include financial aid and living costs and uses statewide median income, so it cannot show what individual households actually paid.
+
+\newpage
+
+## Appendix A: Full 12-Year Regression Analysis (2004–2015)
+
+In the main report, we focused on four selected years (2004, 2009, 2013, and 2015) so the plots stayed easy to read. To check whether the same pattern holds across the entire dataset, this appendix runs the same within-year linear regression and hypothesis test for all 12 years from 2004 through 2015, using a Bonferroni adjustment across all 12 tests to keep the overall significance level at 5%.
+
+```{r}
+#| label: tbl-all-years-slope-tests
+#| tbl-cap: "Estimated tuition difference per $10,000 higher median household income for all 12 years (48 df each). Decisions use Bonferroni-adjusted p-values across 12 tests."
+#| tbl-alt: "Table comparing fitted tuition differences per $10,000 higher state median household income and Bonferroni-adjusted test decisions across all 12 years from 2004 to 2015. The four years meeting the adjusted 5% cutoff were 2006, 2010, 2012, and 2013."
+#| echo: false
+
+# Fit a separate simple linear regression for each of the 12 years.
+all_years_tests <- tuition_income %>%
+  group_by(year) %>%
+  group_modify(~ {
+    year_model <- lm(avg_tuition ~ median_household_income, data = .x)
+    slope <- summary(year_model)$coefficients["median_household_income", ]
+
+    tibble(
+      tuition_change = 10000 * slope["Estimate"],
+      r_squared = summary(year_model)$r.squared,
+      t_statistic = slope["t value"],
+      p_value = slope["Pr(>|t|)"]
+    )
+  }) %>%
+  ungroup() %>%
+  mutate(adjusted_p_value = p.adjust(p_value, method = "bonferroni"))
+
+all_years_tests %>%
+  transmute(
+    Year = year,
+    `Tuition change` = scales::dollar(tuition_change, accuracy = 1),
+    `R²` = scales::percent(r_squared, accuracy = 0.1),
+    `t statistic` = sprintf("%.2f", t_statistic),
+    `p-value` = sprintf("%.4f", p_value),
+    `Adjusted p-value` = sprintf("%.4f", adjusted_p_value),
+    Decision = ifelse(
+      adjusted_p_value <= 0.05, "Reject H0", "Fail to reject H0"
+    )
+  ) %>%
+  knitr::kable(
+    format = "pipe",
+    align = c("l", "r", "r", "r", "r", "r", "l")
+  )
+```
+
+```{r}
+#| label: fig-all-years-scatter
+#| fig-cap: "State median household income and average tuition by region for all 12 years (2004–2015)."
+#| fig-alt: "Twelve scatter plots, one for each year from 2004 to 2015, showing state median household income versus average tuition with distinct colors and shapes by U.S. region and a black linear fit line in each panel."
+#| fig-width: 9
+#| fig-height: 9
+#| echo: false
+
+ggplot(
+  tuition_income,
+  aes(x = median_household_income, y = avg_tuition)
+) +
+  geom_point(aes(color = region, shape = region), alpha = 0.85, size = 1.6) +
+  geom_smooth(
+    method = "lm",
+    formula = y ~ x,
+    se = FALSE,
+    color = "black",
+    linewidth = 0.7
+  ) +
+  facet_wrap(~ year, ncol = 3) +
+  scale_x_continuous(labels = scales::label_dollar()) +
+  scale_y_continuous(labels = scales::label_dollar()) +
+  labs(
+    x = "Median household income (USD)",
+    y = "Average tuition (USD)",
+    color = "Region",
+    shape = "Region"
+  ) +
+  theme_minimal(base_size = 10) +
+  theme(legend.position = "bottom")
+```
+
+Across all 12 years in @tbl-all-years-slope-tests and @fig-all-years-scatter, the relationship between state median household income and average tuition stays positive every year, with an estimated \$10,000 higher income corresponding to \$862 (2008) to \$1,321 (2010) higher average tuition and $R^2$ values between 10.4% and 19.3%. While most years fail to reject $H_0$ after the Bonferroni correction, that is largely because we are adjusting across 12 separate comparisons, making the threshold much stricter at $0.05 / 12 \approx 0.0042$. Each year's linear relationship is not strong, being a moderate associate. The unadjusted p-values are all below 0.025 (and mostly around or below 0.01). Overall, checking all 12 years confirms that the positive association seen in the main report is consistent over time rather than being unique to the four selected years.
+
+\newpage
+
+## References
+
+::: {#refs}
+:::
+
+\newpage
+
+## Code Appendix
+
+```{r codeAppend, ref.label=knitr::all_labels(), echo=TRUE, eval=FALSE}
+```
