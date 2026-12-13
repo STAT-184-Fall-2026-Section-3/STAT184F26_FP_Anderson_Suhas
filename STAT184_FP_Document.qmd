@@ -14,15 +14,15 @@ csl: apa7.csl
 
 ## Introduction
 
-The cost of attending college varies considerably across the United States. One factor that may help explain these differences is the median household income of each state.
+The cost of attending college varies considerably across the United States. Although higher tuition prices may make college appear less affordable, differences in household income across states must also be considered when evaluating the relative cost of higher education.
 
-The purpose of this study is to investigate the relationship between state median household income and average college tuition from 2004 through 2015.
+This study investigates the relationship between state median household income and average in-state tuition and fees at public four-year universities across all 50 U.S. states from the 2004–05 through 2015–16 academic years.
 
-Our primary research question is whether states with higher median household incomes tend to have higher average college tuition.
+Our primary research question is whether states with higher median household incomes tend to have higher average public college tuition.
 
-To investigate this relationship, we use exploratory data visualizations, geographic comparisons, simple linear regression, and hypothesis testing.
+Additionally, we investigate how tuition as a percentage of median household income varies across geographic regions and how this relationship changes over time.
 
-## Data Origin, FAIR/CARE Principles, and Attributes
+To address these questions, we use descriptive statistics, geographic visualizations, regional comparisons, simple linear regression, and hypothesis testing. We also examine individual years separately to distinguish the relationship across states from broader changes in tuition and income over time.
 
 ### Data Origin
 
