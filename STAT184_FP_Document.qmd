@@ -388,6 +388,75 @@ ggplot(
 
 In @fig-tuition-income-by-year, each point represents one state, and each line shows the fitted relationship for that year. Each panel has the same axis scale. Points in 2015 are typically higher and further to the right than points in 2004, showing higher tuition and household income in dollars. Within years, states with similar household incomes can still have significantly different average tuition.
 
+### Regression Diagnostics
+
+Before conducting hypothesis tests, we examined residual plots
+for each of the four selected years to assess whether the
+assumptions of linearity and constant variance were reasonable.
+
+```{r}
+#| label: fig-residual-diagnostics
+#| echo: false
+#| fig-cap: "Residuals versus fitted tuition values for each selected year."
+#| fig-alt: "Four residual plots comparing fitted tuition values with regression residuals for 2004, 2009, 2013, and 2015. Dashed horizontal lines indicate zero residuals."
+#| fig-width: 8
+#| fig-height: 5
+
+# Calculate fitted values and residuals separately for each year.
+diagnostic_data <- selected_years %>%
+  group_by(year) %>%
+  group_modify(~ {
+    year_model <- lm(
+      avg_tuition ~ median_household_income,
+      data = .x
+    )
+
+    tibble(
+      fitted_values = fitted(year_model),
+      residuals = residuals(year_model)
+    )
+  }) %>%
+  ungroup()
+
+# Examine linearity and constant variance across selected years.
+ggplot(diagnostic_data, aes(x = fitted_values, y = residuals)) +
+  geom_point(color = "#2166AC", alpha = 0.75, size = 2) +
+  geom_hline(
+    yintercept = 0,
+    linetype = "dashed",
+    color = "black"
+  ) +
+  facet_wrap(~ year, ncol = 2) +
+  scale_x_continuous(labels = scales::dollar) +
+  scale_y_continuous(labels = scales::dollar) +
+  labs(
+    x = "Fitted Average Tuition",
+    y = "Residuals"
+  ) +
+  theme_minimal() +
+  theme(
+    strip.text = element_text(face = "bold"),
+    panel.grid.minor = element_blank()
+  )
+```
+
+In @fig-residual-diagnostics, the residuals are generally
+scattered around zero across all four selected years, with no
+clear curved patterns, suggesting that the linearity assumption
+is reasonable. However, the spread of the residuals appears to
+increase somewhat as fitted tuition values increase, particularly
+in 2004 and 2015. This suggests a potential violation of the
+constant variance assumption. Additionally, several observations
+have residuals exceeding \$4,000 in absolute value, indicating
+that some states have substantially higher or lower tuition
+than predicted by their median household income.
+
+Overall, the linear regression models appear reasonable for
+describing the relationship between household income and tuition.
+However, the potential differences in residual variance suggest
+that the results of the hypothesis tests should be interpreted
+with some caution.
+
 ### Hypothesis Tests for Individual Years
 
 For each selected year, we tested whether average tuition was linearly associated with state median household income. The null hypothesis is that the income slope is zero ($H_0: \beta_1 = 0$). The two-sided alternative is that the slope differs from zero ($H_A: \beta_1 \ne 0$). We used a Bonferroni adjustment to control the overall significance level at 5% across the four tests.
