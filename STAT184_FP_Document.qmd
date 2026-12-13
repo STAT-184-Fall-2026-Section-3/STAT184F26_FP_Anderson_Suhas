@@ -14,9 +14,13 @@ csl: apa7.csl
 
 ## Introduction
 
-How does average college tuition vary with median household income across U.S. states? We believe that this comparison matters because tuition prices alone do not show how affordable college actually is. In addition, we aim to observe how tuition as a percentage of median household income differs across the four U.S. regions from 2004 to 2015.
+The cost of attending college varies considerably across the United States. One factor that may help explain these differences is the median household income of each state.
 
-To determine this relation, we found tuition and median income data from years 2004 through 2015 from each state [@onlinembapage2018; @census2026h08]. We compared average public college tuition to income across four U.S. regions and every U.S. state, examining the relationship between tuition and income specifically within four years using R [@rcore2026].
+The purpose of this study is to investigate the relationship between state median household income and average college tuition from 2004 through 2015.
+
+Our primary research question is whether states with higher median household incomes tend to have higher average college tuition.
+
+To investigate this relationship, we use exploratory data visualizations, geographic comparisons, simple linear regression, and hypothesis testing.
 
 ## Data Origin, FAIR/CARE Principles, and Attributes
 
