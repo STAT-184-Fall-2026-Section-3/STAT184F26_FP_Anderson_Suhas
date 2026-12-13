@@ -505,17 +505,38 @@ Across these four years, states with median household incomes \$10,000 higher ha
 
 ## Conclusion
 
-All 12 yearly slopes were positive, as states with higher median household incomes tended to have higher average public college tuition. A \$10,000 higher state median household income corresponded to \$862–\$1,321 higher fitted tuition, depending on the year.
+Our analysis found a consistent positive relationship between state median household income and average in-state tuition at public four-year universities. Across all 12 years examined, states with higher median household incomes tended to have higher average tuition. Depending on the year, a \$10,000 increase in state median household income was associated with an estimated \$862 to \$1,321 increase in average tuition.
 
-In the four-year analysis, 2009, 2013, and 2015 met the Bonferroni-adjusted 5% cutoff. In the 12-year analysis, 2006, 2010, 2012, and 2013 met that cutoff. The adjustment is stricter when it covers 12 tests rather than four due to how the Bonferroni adjustment works.
+After applying the Bonferroni adjustment to the four selected years, we found statistically significant evidence of a linear relationship in 2009, 2013, and 2015. When extending the analysis to all 12 years, 2006, 2010, 2012, and 2013 met the adjusted significance threshold. The difference in results reflects the more restrictive significance threshold associated with conducting a larger number of hypothesis tests.
 
-From 2004 to 2015, average tuition rose relative to median household income in the Northeast, South, and West, while it stayed relatively steady in the Midwest. The Northeast saw the higher average percentage of tuition to income, while the South saw the largest increase with 3.7 percentage points.
+Our regional analysis also revealed meaningful geographic differences in tuition relative to income. The Northeast had the highest average tuition-to-income percentage, while the South experienced the largest increase between 2004 and 2015. The Midwest remained relatively stable over the same period.
 
-The 2015 maps show that the overall relationship only shows part of the story. Wyoming and Iowa had similar median household incomes but average tuition was about \$3,000 higher in Iowa than in Wyoming. Comparing tuition with income also shows large differences in tuition's percentage of income across different states.
+The geographic comparisons further demonstrate that household income alone does not fully explain differences in tuition. For example, Wyoming and Iowa had similar median household incomes in 2015, yet average tuition was approximately \$3,000 higher in Iowa. This suggests that additional factors may contribute to differences in tuition across states.
 
-Published tuition rose relative to median household income in three of the four regions. With tuition rising faster than household income, families may be finding it harder to send children to college with an increasing burden being placed on them. State policymakers can use income-adjusted comparisons to make sure in-state colleges stay affordable instead of looking at tuition prices in isolation.
+### Limitations and Future Research
 
-However, this analysis does have limitations. It only looks at tuition for public four-year colleges and does not include private colleges, two-year colleges, and other various costs associated with going to college. In addition, it relies on median incomes, which may fail to show economic inequality within states. The tuition-to-income ratio does not include financial aid and living costs and uses statewide median income, so it cannot show what individual households actually paid.
+Several limitations should be considered when interpreting
+these results. Our analysis focuses exclusively on public
+four-year institutions and excludes private universities,
+two-year colleges, financial aid, housing, and other expenses
+associated with higher education.
+
+Additionally, statewide median household income does not
+capture income inequality within individual states. As a
+result, the tuition-to-income percentage provides a general
+measure of relative tuition costs but cannot determine the
+actual financial burden experienced by individual households.
+
+Both tuition and household income are measured in current
+dollars, meaning inflation may contribute to changes observed
+over time. Furthermore, the observational nature of the data
+prevents us from establishing a causal relationship between
+household income and tuition.
+
+Future research could incorporate inflation-adjusted values,
+state funding for higher education, regional cost-of-living
+differences, and financial aid availability to provide a more
+comprehensive understanding of college affordability.
 
 \newpage
 
