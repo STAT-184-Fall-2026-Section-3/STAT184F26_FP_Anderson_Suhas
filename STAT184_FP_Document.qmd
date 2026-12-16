@@ -30,7 +30,7 @@ Our main dataset (`us_avg_tuition.xlsx`, Table 5) was originally created by Coll
 
 The supplemental dataset (`h08.xlsx`, Table H-8) was collected and published by the U.S. Census Bureau from the Current Population Survey Annual Social and Economic Supplements (CPS ASEC). It was created to track historical median household income from 1984 to 2025 in every U.S. state [@census2026h08]. We downloaded this data from the U.S. Census Bureau's historical income tables and extracted the current-dollar median income columns for 2004-2015.
 
-We imported a state-to-region lookup from a CSV we compiled from the U.S. Census Bureau’s Census Survey Explorer. The file contains one row per state and supplies the region used in our regional comparisons. [@censusSurveyExplorerGeo]
+We imported a state-to-region lookup from a CSV we compiled from the U.S. Census Bureau’s Census Survey Explorer. The file contains one row per state and supplies the region used in our regional comparisons [@censusSurveyExplorerGeo].
 
 ### FAIR and CARE Principles
 
@@ -301,7 +301,7 @@ usmap::plot_usmap(
   )
 ```
 
-In @fig-state-maps, the 2015 maps show that states with very similar median household incomes can still have very different public college tuition. Despite Wyoming and Iowa having similar median household incomes of around \$60,900, average tuition was \$4,900 in Wyoming and \$7,900 in Iowa. The maps also show that tuition can take up a very different share of income in different states. In Alaska, average tuition of \$6,600 was about 9% of the state’s median household income of \$75,100. In South Carolina, average tuition of \$11,800 was about 25% of its median household income of \$46,400. These examples show that comparing tuition with income adds context to the tuition map, since a states tuition can vary despite similar income.
+In @fig-state-maps, the 2015 maps show that states with very similar median household incomes can still have very different public college tuition. Despite Wyoming and Iowa having similar median household incomes of around \$60,900, average tuition was \$4,900 in Wyoming and \$7,900 in Iowa. The maps also show that tuition can take up a very different share of income in different states. In Alaska, average tuition of \$6,600 was about 9% of the state’s median household income of \$75,100. In South Carolina, average tuition of \$11,800 was about 25% of its median household income of \$46,400. These examples show that comparing tuition with income adds context to the tuition map, since a state's tuition can vary despite similar income.
 
 ## Linear Regression
 
@@ -618,7 +618,7 @@ ggplot(
   theme(legend.position = "bottom")
 ```
 
-Across all 12 years in @tbl-all-years-slope-tests and @fig-all-years-scatter, the relationship between state median household income and average tuition stays positive every year, with an estimated \$10,000 higher income corresponding to \$862 (2008) to \$1,321 (2010) higher average tuition and $R^2$ values between 10.4% and 19.3%. While most years fail to reject $H_0$ after the Bonferroni correction, that is largely because we are adjusting across 12 separate comparisons, making the threshold much stricter at $0.05 / 12 \approx 0.0042$. Each year's linear relationship is not strong, being a moderate associate. The unadjusted p-values are all below 0.025 (and mostly around or below 0.01). Overall, checking all 12 years confirms that the positive association seen in the main report is consistent over time rather than being unique to the four selected years.
+Across all 12 years in @tbl-all-years-slope-tests and @fig-all-years-scatter, the relationship between state median household income and average tuition stays positive every year, with an estimated \$10,000 higher income corresponding to \$862 (2008) to \$1,321 (2010) higher average tuition and $R^2$ values between 10.4% and 19.3%. While most years fail to reject $H_0$ after the Bonferroni correction, that is largely because we are adjusting across 12 separate comparisons, making the threshold much stricter at $0.05 / 12 \approx 0.0042$. Each year's linear relationship is not strong, showing a moderate association. The unadjusted p-values are all below 0.025 (and mostly around or below 0.01). Overall, checking all 12 years confirms that the positive association seen in the main report is consistent over time rather than being unique to the four selected years.
 
 \newpage
 
