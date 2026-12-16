@@ -1,6 +1,6 @@
 # College Tuition and Household Income Across U.S. States (STAT 184 Final Project)
 
-**Team:** The Data Dudes — Anderson White & Suhas Kothuru
+**Team:** The Data Dudes: Anderson White & Suhas Kothuru
 
 ## Project Description
 
