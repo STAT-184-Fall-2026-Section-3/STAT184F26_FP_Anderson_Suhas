@@ -10,7 +10,7 @@ p_scatter <- ggplot(
   tuition_income,
   aes(x = median_household_income, y = avg_tuition)
 ) +
-  # Color points by region here instead of ggplot() so geom_smooth draws one overall line
+  # Color points by region here so geom_smooth draws one overall line
   geom_point(aes(color = region)) +
   # Use se = FALSE to hide the shaded confidence band and keep the plot clean
   geom_smooth(method = "lm", se = FALSE, color = "black") +

@@ -3,7 +3,7 @@ library(readxl)
 library(dplyr)
 library(tidyr)
 
-# Load the tuition dataset (make sure the working directory is the project folder)
+# Load the tuition dataset (working directory should be the project folder)
 tuition <- read_excel("us_avg_tuition.xlsx") %>%
   rename(state = State) %>%
   # Years are currently column names, so pivot them into one column
@@ -27,8 +27,8 @@ income_raw <- read_excel(
   col_names = FALSE
 )
 
-# Grab col 1 (state) and only the median income columns for 2004-2015 (skip SE cols)
-# Note: 2013 has two columns because of the survey redesign, so pick col 30 (marked 38)
+# Grab col 1 (state) and median income cols for 2004-2015 (skip SE cols)
+# 2013 has two columns after the survey redesign; pick col 30 (marked 38)
 income_wide <- income_raw[
   , c(1, 48, 46, 44, 42, 40, 38, 36, 34, 32, 30, 26, 24)
 ]
@@ -70,7 +70,7 @@ tuition_income <- tuition %>%
   inner_join(income, by = c("state", "year")) %>%
   left_join(state_regions, by = "state") %>%
   mutate(
-    # Calculate tuition as a percentage of median household income (rounded to 2 decimals)
+    # Calculate tuition as a percentage of median household income
     tuition_pct_income = round((avg_tuition / median_household_income) * 100, 2)
   ) %>%
   # Put columns in a clean order and sort by year then state

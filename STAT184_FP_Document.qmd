@@ -8,6 +8,7 @@ format:
     geometry:
       - margin=1in
     fig-pos: "H"
+    tbl-pos: "H"
 bibliography: references.bib
 csl: apa7.csl
 ---
@@ -26,7 +27,7 @@ To address these questions, we use descriptive statistics, geographic visualizat
 
 ### Data Origin
 
-Our main dataset (`us_avg_tuition.xlsx`, Table 5) was originally created by College Board and was published on OnlineMBAPage.com to track average in-state tuition for one year of study at public four-year universities in all 50 U.S. states from the 2004-2005 to 2015-2016 academic years [@onlinembapage2018]. We accessed this data through the TidyTuesday GitHub archive (`rfordatascience/tidytuesday`, 2018 Week 1) of the OnlineMBAPage.com table. After reshaping, each case in the dataset represents one U.S. state in one academic year.
+Our main dataset (`us_avg_tuition.xlsx`, Table 5) was originally created by College Board through annual institutional surveys of public four-year universities and was published on OnlineMBAPage.com to track average in-state tuition for one year of study in all 50 U.S. states from the 2004-2005 to 2015-2016 academic years [@onlinembapage2018]. We accessed this data through the TidyTuesday GitHub archive (`rfordatascience/tidytuesday`, 2018 Week 1) of the OnlineMBAPage.com table. After reshaping, each case in the dataset represents one U.S. state in one academic year.
 
 The supplemental dataset (`h08.xlsx`, Table H-8) was collected and published by the U.S. Census Bureau from the Current Population Survey Annual Social and Economic Supplements (CPS ASEC). It was created to track historical median household income from 1984 to 2025 in every U.S. state [@census2026h08]. We downloaded this data from the U.S. Census Bureau's historical income tables and extracted the current-dollar median income columns for 2004-2015.
 
@@ -176,6 +177,7 @@ ggplot(
   ) +
   geom_line(linewidth = 0.8) +
   geom_point(size = 2.2) +
+  scale_color_brewer(palette = "Dark2") +
   scale_y_continuous(labels = scales::label_number(suffix = "%")) +
   labs(
     x = "Academic year start",
@@ -191,7 +193,7 @@ Each point in @fig-regional-burden is the average of the state tuition-to-income
 
 ```{r}
 #| label: tbl-regional-summary
-#| tbl-cap: "Regional comparison of mean public tuition and tuition-to-income burden in 2004 and 2015."
+#| tbl-cap: "Regional comparison of mean public tuition (USD) and tuition-to-income burden (%) in 2004 and 2015."
 #| tbl-alt: "Table comparing 2004 and 2015 mean public tuition in USD, tuition burden as a percentage of median income, and percentage-point change across the four U.S. regions."
 #| echo: false
 
@@ -212,10 +214,10 @@ regional_summary_table <- tuition_income %>%
   arrange(desc(mean_pct_2015)) %>%
   transmute(
     Region = region,
-    `2004 Tuition (USD)` = scales::dollar(mean_tuition_2004, accuracy = 1),
-    `2015 Tuition (USD)` = scales::dollar(mean_tuition_2015, accuracy = 1),
-    `2004 Burden (%)` = sprintf("%.1f%%", mean_pct_2004),
-    `2015 Burden (%)` = sprintf("%.1f%%", mean_pct_2015),
+    `2004 Tuition` = scales::dollar(mean_tuition_2004, accuracy = 1),
+    `2015 Tuition` = scales::dollar(mean_tuition_2015, accuracy = 1),
+    `2004 Burden` = sprintf("%.1f%%", mean_pct_2004),
+    `2015 Burden` = sprintf("%.1f%%", mean_pct_2015),
     `Change (pp)` = sprintf("%+.1f", change_pp)
   )
 
@@ -230,8 +232,8 @@ knitr::kable(
 
 ```{r}
 #| label: fig-regional-boxplot
-#| fig-cap: "Distribution of state-year tuition-to-income percentages by region, 2004–2015."
-#| fig-alt: "Four boxplots comparing the median and spread of tuition-to-income percentages across U.S. regions."
+#| fig-cap: "Distribution of state-year tuition-to-income percentages by region, 2004–2015. Dashed line marks the overall 2004–2015 mean."
+#| fig-alt: "Four boxplots comparing the median and spread of tuition-to-income percentages across U.S. regions, with a horizontal dashed reference line at the overall mean."
 #| echo: false
 
 # Compare the distribution of state-year tuition burden by region.
@@ -241,7 +243,13 @@ regional_medians <- tuition_income %>%
   arrange(desc(median_pct))
 
 ggplot(tuition_income, aes(x = region, y = tuition_pct_income, fill = region)) +
+  geom_hline(
+    yintercept = overall_mean_pct,
+    linetype = "dashed",
+    color = "gray45"
+  ) +
   geom_boxplot(show.legend = FALSE) +
+  scale_fill_brewer(palette = "Dark2") +
   scale_y_continuous(labels = scales::label_number(suffix = "%")) +
   labs(x = "Region", y = "Tuition (% of median income)") +
   theme_minimal()
@@ -263,8 +271,24 @@ In @fig-regional-boxplot, the `r regional_medians$region[1]` had the highest med
 #| fig-height: 4
 #| echo: false
 
+# Omit text labels on small states so labels do not collide on the map.
+small_states <- c(
+  "Connecticut", "Delaware", "Hawaii", "Maryland", "Massachusetts",
+  "New Hampshire", "New Jersey", "Rhode Island", "Vermont"
+)
+
 state_map_data <- tuition_income %>%
-  filter(year == 2015)
+  filter(year == 2015) %>%
+  mutate(
+    tuition_label = ifelse(
+      state %in% small_states, NA, sprintf("$%.1fk", avg_tuition / 1000)
+    ),
+    income_label = ifelse(
+      state %in% small_states,
+      NA,
+      sprintf("$%.1fk", median_household_income / 1000)
+    )
+  )
 
 # Center labels on the largest polygon for each state.
 state_label_center <- function(geometry) {
@@ -279,14 +303,21 @@ usmap::plot_usmap(
   values = "avg_tuition",
   color = "white"
 ) +
-  scale_fill_gradient(low = "#EFF6FF", high = "#468ACA", guide = "none") +
+  scale_fill_gradient(
+    low = "#EFF6FF",
+    high = "#468ACA",
+    name = "Tuition (USD)",
+    labels = scales::label_dollar()
+  ) +
   geom_sf_text(
-    aes(label = sprintf("$%.1fk", avg_tuition / 1000)),
+    aes(label = tuition_label),
     fun.geometry = state_label_center,
     color = "#101820",
-    size = 3.1,
-    check_overlap = TRUE
-  )
+    size = 2.4,
+    check_overlap = TRUE,
+    na.rm = TRUE
+  ) +
+  theme(legend.position = "bottom", legend.key.width = unit(1.2, "cm"))
 
 usmap::plot_usmap(
   regions = "states",
@@ -295,14 +326,21 @@ usmap::plot_usmap(
   values = "median_household_income",
   color = "white"
 ) +
-  scale_fill_gradient(low = "#F0FAEF", high = "#43996A", guide = "none") +
+  scale_fill_gradient(
+    low = "#F0FAEF",
+    high = "#43996A",
+    name = "Income (USD)",
+    labels = scales::label_dollar()
+  ) +
   geom_sf_text(
-    aes(label = sprintf("$%.1fk", median_household_income / 1000)),
+    aes(label = income_label),
     fun.geometry = state_label_center,
     color = "#101820",
-    size = 3.1,
-    check_overlap = TRUE
-  )
+    size = 2.4,
+    check_overlap = TRUE,
+    na.rm = TRUE
+  ) +
+  theme(legend.position = "bottom", legend.key.width = unit(1.2, "cm"))
 ```
 
 In @fig-state-maps, the 2015 maps show that states with very similar median household incomes can still have very different public college tuition. Despite Wyoming and Iowa having similar median household incomes of around \$60,900, average tuition was \$4,900 in Wyoming and \$7,900 in Iowa. The maps also show that tuition can take up a very different share of income in different states. In Alaska, average tuition of \$6,600 was about 9% of the state’s median household income of \$75,100. In South Carolina, average tuition of \$11,800 was about 25% of its median household income of \$46,400. These examples show that comparing tuition with income adds context to the tuition map, since a state's tuition can vary despite similar income.
@@ -381,6 +419,7 @@ ggplot(
     linewidth = 0.8
   ) +
   facet_wrap(~ year, ncol = 2) +
+  scale_color_brewer(palette = "Dark2") +
   scale_x_continuous(labels = scales::label_dollar()) +
   scale_y_continuous(labels = scales::label_dollar()) +
   labs(
@@ -544,7 +583,10 @@ household income and tuition.
 Future research could incorporate inflation-adjusted values,
 state funding for higher education, regional cost-of-living
 differences, and financial aid availability to provide a more
-comprehensive understanding of college affordability.
+comprehensive understanding of college affordability. These
+findings can help prospective students, families, and state
+policymakers compare public tuition burdens across states and
+regions.
 
 \newpage
 
@@ -615,6 +657,7 @@ ggplot(
     linewidth = 0.7
   ) +
   facet_wrap(~ year, ncol = 3) +
+  scale_color_brewer(palette = "Dark2") +
   scale_x_continuous(labels = scales::label_dollar()) +
   scale_y_continuous(labels = scales::label_dollar()) +
   labs(
